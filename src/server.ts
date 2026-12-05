@@ -2,6 +2,7 @@ import "./lib/error-capture";
 
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
+import { NONCE_HEADER, newNonce, withSecurityHeaders } from "./lib/security-headers";
 
 type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
@@ -49,16 +50,40 @@ function isH3SwallowedErrorBody(body: string): boolean {
 // twice and renders garbled.
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
+    // A fresh CSP nonce per request. Always overwrite the header so a client can't choose it.
+    const nonce = newNonce();
+    const headers = new Headers(request.headers);
+    headers.set(NONCE_HEADER, nonce);
+    // Rebuilt from parts: some hosts hand over their own Request class, which `new Request(request)`
+    // can't copy.
+    const hasBody = request.method !== "GET" && request.method !== "HEAD";
+    const withNonce = new Request(request.url, {
+      method: request.method,
+      headers,
+      body: hasBody ? request.body : null,
+      signal: request.signal,
+      redirect: request.redirect,
+      ...(hasBody ? { duplex: "half" } : {}),
+    } as RequestInit);
+    const supabaseUrl = import.meta.env["VITE_SUPABASE_URL"] || process.env["SUPABASE_URL"];
     try {
       const handler = await getServerEntry();
-      const response = await handler.fetch(request, env, ctx);
-      return await normalizeCatastrophicSsrResponse(response);
+      const response = await handler.fetch(withNonce, env, ctx);
+      return withSecurityHeaders(
+        await normalizeCatastrophicSsrResponse(response),
+        nonce,
+        supabaseUrl,
+      );
     } catch (error) {
       console.error(error);
-      return new Response(renderErrorPage(), {
-        status: 500,
-        headers: { "content-type": "text/html; charset=utf-8" },
-      });
+      return withSecurityHeaders(
+        new Response(renderErrorPage(), {
+          status: 500,
+          headers: { "content-type": "text/html; charset=utf-8" },
+        }),
+        nonce,
+        supabaseUrl,
+      );
     }
   },
 };
