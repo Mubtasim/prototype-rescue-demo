@@ -1,4 +1,4 @@
-import { addDays, addWeeks, startOfWeek } from "date-fns";
+import { studioTwoWeekRange } from "@/lib/studio-time";
 
 export type ScheduleClass = {
   id: string;
@@ -20,8 +20,7 @@ export function isFull(capacity: number, booked: number): boolean {
   return spotsLeft(capacity, booked) === 0;
 }
 
-/** This week (Monday start) through the end of next week. */
+/** This week (Monday 00:00 studio time) through the end of next week. */
 export function twoWeekRange(now: Date = new Date()) {
-  const from = startOfWeek(now, { weekStartsOn: 1 });
-  return { from, nextWeek: addWeeks(from, 1), to: addDays(from, 14) };
+  return studioTwoWeekRange(now);
 }

@@ -1,11 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { format, subDays } from "date-fns";
+import { subDays } from "date-fns";
 import { Pencil, Plus, Trash2, Users } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useIsAdmin } from "@/hooks/use-is-admin";
+import { fromStudioInputValue, studioFormat, toStudioInputValue, zoneCity } from "@/lib/studio-time";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -107,7 +108,7 @@ function ClassesAdmin() {
               <div className="min-w-0">
                 <h3 className="truncate text-lg">{c.name}</h3>
                 <p className="text-sm text-muted-foreground">
-                  {format(new Date(c.starts_at), "EEE d MMM, HH:mm")} · {c.duration_minutes} min · {c.instructor}
+                  {studioFormat.full(new Date(c.starts_at))} · {c.duration_minutes} min · {c.instructor}
                 </p>
               </div>
               <div className="flex shrink-0 gap-1">
@@ -164,7 +165,7 @@ function ClassForm({ open, initial, onClose, onSaved }: {
   const [f, setF] = useState({
     name: initial?.name ?? "",
     instructor: initial?.instructor ?? "",
-    starts_at: initial ? format(new Date(initial.starts_at), "yyyy-MM-dd'T'HH:mm") : "",
+    starts_at: initial ? toStudioInputValue(initial.starts_at) : "",
     duration_minutes: String(initial?.duration_minutes ?? 60),
     capacity: String(initial?.capacity ?? 12),
     description: initial?.description ?? "",
@@ -178,7 +179,7 @@ function ClassForm({ open, initial, onClose, onSaved }: {
     const row = {
       name: f.name.trim(),
       instructor: f.instructor.trim(),
-      starts_at: new Date(f.starts_at).toISOString(),
+      starts_at: fromStudioInputValue(f.starts_at),
       duration_minutes: Number(f.duration_minutes),
       capacity: Number(f.capacity),
       description: f.description.trim(),
@@ -202,7 +203,7 @@ function ClassForm({ open, initial, onClose, onSaved }: {
         <form onSubmit={submit} className="space-y-4">
           <div className="space-y-1.5"><Label htmlFor="c-name">Class name</Label><Input id="c-name" required value={f.name} onChange={set("name")} /></div>
           <div className="space-y-1.5"><Label htmlFor="c-inst">Instructor</Label><Input id="c-inst" required value={f.instructor} onChange={set("instructor")} /></div>
-          <div className="space-y-1.5"><Label htmlFor="c-when">Date and time</Label><Input id="c-when" type="datetime-local" required value={f.starts_at} onChange={set("starts_at")} /></div>
+          <div className="space-y-1.5"><Label htmlFor="c-when">Date and time (studio time, {zoneCity()})</Label><Input id="c-when" type="datetime-local" required value={f.starts_at} onChange={set("starts_at")} /></div>
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5"><Label htmlFor="c-dur">Duration (min)</Label><Input id="c-dur" type="number" min={5} required value={f.duration_minutes} onChange={set("duration_minutes")} /></div>
             <div className="space-y-1.5"><Label htmlFor="c-cap">Capacity</Label><Input id="c-cap" type="number" min={1} required value={f.capacity} onChange={set("capacity")} /></div>
@@ -235,7 +236,7 @@ function MembersAdmin() {
               <p className="truncate font-semibold">{m.full_name || "Unnamed member"}</p>
               <p className="truncate text-sm text-muted-foreground">{m.email}</p>
             </div>
-            <span className="shrink-0 text-xs text-muted-foreground">Joined {format(new Date(m.created_at), "d MMM yyyy")}</span>
+            <span className="shrink-0 text-xs text-muted-foreground">Joined {studioFormat.date(new Date(m.created_at))}</span>
           </li>
         ))}
       </ul>

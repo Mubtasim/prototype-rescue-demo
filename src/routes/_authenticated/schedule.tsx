@@ -1,12 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { format, isSameDay } from "date-fns";
 import { useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { ClassCard } from "@/components/ClassCard";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { twoWeekRange, type ScheduleClass } from "@/lib/schedule";
+import { studioDayKey, studioFormat, zoneCity } from "@/lib/studio-time";
 import { bookClass, cancelBooking } from "@/lib/bookings";
 
 export const Route = createFileRoute("/_authenticated/schedule")({
@@ -56,18 +56,20 @@ function SchedulePage() {
   const list = data.filter((c) =>
     week === "this" ? new Date(c.starts_at) < range.nextWeek : new Date(c.starts_at) >= range.nextWeek,
   );
-  const days: { day: Date; items: ScheduleClass[] }[] = [];
+  // Group by the studio's calendar day, not the viewer's.
+  const days: { key: string; day: Date; items: ScheduleClass[] }[] = [];
   for (const c of list) {
     const d = new Date(c.starts_at);
+    const key = studioDayKey(d);
     const last = days[days.length - 1];
-    if (last && isSameDay(last.day, d)) last.items.push(c);
-    else days.push({ day: d, items: [c] });
+    if (last && last.key === key) last.items.push(c);
+    else days.push({ key, day: d, items: [c] });
   }
 
   return (
     <div>
       <h1 className="text-3xl">Class schedule</h1>
-      <p className="mt-1 text-muted-foreground">Pick a class and save your spot.</p>
+      <p className="mt-1 text-muted-foreground">Pick a class and save your spot. Times are studio time ({zoneCity()}).</p>
       <Tabs value={week} onValueChange={(v) => setWeek(v as "this" | "next")} className="mt-5">
         <TabsList className="h-11 w-full rounded-full p-1 sm:w-auto">
           <TabsTrigger value="this" className="rounded-full px-6">This week</TabsTrigger>
@@ -79,10 +81,10 @@ function SchedulePage() {
         {!isLoading && days.length === 0 && (
           <p className="rounded-2xl bg-muted p-6 text-center text-muted-foreground">No classes scheduled for this week yet.</p>
         )}
-        {days.map(({ day, items }) => (
-          <section key={day.toISOString()}>
+        {days.map(({ key, day, items }) => (
+          <section key={key}>
             <h2 className="mb-3 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-              {format(day, "EEEE, d MMMM")}
+              {studioFormat.dayHeading(day)}
             </h2>
             <div className="space-y-3">
               {items.map((c) => (
