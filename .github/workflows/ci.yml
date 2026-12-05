@@ -1,0 +1,34 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - name: Type check
+        run: bunx tsc --noEmit -p .
+      # Class times must not depend on the machine's clock (F2), so run the tests in three zones.
+      - name: Tests (UTC)
+        run: bunx vitest run
+        env: { TZ: UTC }
+      - name: Tests (Dhaka, UTC+6)
+        run: bunx vitest run
+        env: { TZ: Asia/Dhaka }
+      - name: Tests (Los Angeles, UTC−8/−7)
+        run: bunx vitest run
+        env: { TZ: America/Los_Angeles }
+      - name: Build
+        run: bunx vite build
+        env:
+          NITRO_PRESET: node-server
