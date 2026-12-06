@@ -5,6 +5,7 @@
 - **Before (as generated):** https://lumen-yoga-before.vercel.app (branch [`before`](../../tree/before))
 - **After (fixed):** https://lumen-yoga-after.vercel.app (branch `main`)
 - **Every change, side by side:** [compare `before` → `main`](../../compare/before...main)
+- **The audit report (4-page PDF, written for the studio owner):** [docs/audit-report.pdf](docs/audit-report.pdf)
 
 Both apps run on their own Supabase project with fake data. Sign up with any email to look around.
 
